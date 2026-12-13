@@ -104,7 +104,11 @@ void main() {
         timeout: const Duration(seconds: 15),
       );
     }
-    expect(enteredRecording, isTrue, reason: 'recorder did not enter recording');
+    expect(
+      enteredRecording,
+      isTrue,
+      reason: 'recorder did not enter recording',
+    );
 
     await tester.tap(find.text('Line'));
     await _pumpFor(tester, const Duration(milliseconds: 300));

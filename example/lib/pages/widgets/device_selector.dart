@@ -60,10 +60,7 @@ class DeviceSelector extends StatelessWidget {
               for (final device in devices)
                 DropdownMenuItem<String?>(
                   value: device.id,
-                  child: Text(
-                    device.label,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(device.label, overflow: TextOverflow.ellipsis),
                 ),
             ],
             onChanged: enabled ? onSelected : null,

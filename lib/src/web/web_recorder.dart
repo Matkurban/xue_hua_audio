@@ -184,10 +184,7 @@ class WebRecorder {
               : AudioError.codeRecordingFailed,
         _ => AudioError.codeRecordingFailed,
       };
-      throw AudioError(
-        code: code,
-        message: 'Microphone access failed: $e',
-      );
+      throw AudioError(code: code, message: 'Microphone access failed: $e');
     }
 
     if (_disposed || !_starting) {

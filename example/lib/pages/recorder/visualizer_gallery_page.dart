@@ -16,9 +16,7 @@ class VisualizerGalleryPage extends WireView<AudioRecorderController> {
   Widget build(BuildContext context) {
     final controller = controllerOf(context, listen: false);
     final scheme = Theme.of(context).colorScheme;
-    final gradient = LinearGradient(
-      colors: [scheme.primary, scheme.tertiary],
-    );
+    final gradient = LinearGradient(colors: [scheme.primary, scheme.tertiary]);
     final customPresets = VisualizerPreset.all.skip(1).toList();
 
     return Scaffold(

@@ -23,9 +23,7 @@ class RecorderHomePage extends WireView<AudioRecorderController> {
     final controller = controllerOf(context, listen: false);
     final playerController = Wire.find<AudioPlayerController>();
     final scheme = Theme.of(context).colorScheme;
-    final gradient = LinearGradient(
-      colors: [scheme.primary, scheme.tertiary],
-    );
+    final gradient = LinearGradient(colors: [scheme.primary, scheme.tertiary]);
 
     return Scaffold(
       appBar: AppBar(
@@ -79,9 +77,9 @@ class RecorderHomePage extends WireView<AudioRecorderController> {
                           ),
                           TextButton.icon(
                             key: const ValueKey('toggle-visualizer-gallery'),
-                            onPressed: () => AdaptiveRouter.of(
-                              context,
-                            ).pushNamed(AppRouter.recorderGallery),
+                            onPressed: () =>
+                                AdaptiveRouter.of(context)
+                                    .pushNamed(AppRouter.recorderGallery),
                             icon: const Icon(Icons.grid_view, size: 16),
                             label: const Text('16 款全景画廊'),
                           ),

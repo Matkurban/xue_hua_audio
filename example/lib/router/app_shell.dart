@@ -6,11 +6,7 @@ import 'package:xue_hua_adaptive_sliding_layout/xue_hua_adaptive_sliding_layout.
 /// 在紧凑屏显示底部导航栏、在宽屏显示左侧导航栏的自适应外壳组件。
 class AppShell extends StatelessWidget {
   /// Creates the adaptive app shell. / 创建自适应外壳。
-  const AppShell({
-    super.key,
-    required this.shell,
-    required this.child,
-  });
+  const AppShell({super.key, required this.shell, required this.child});
 
   /// Adaptive shell state from [AdaptiveShellRoute]. / 自适应外壳状态。
   final AdaptiveShellState shell;

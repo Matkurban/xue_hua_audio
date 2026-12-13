@@ -90,9 +90,8 @@ class PlayerControlsPage extends WireView<AudioPlayerController> {
                       const SizedBox(height: 4),
                       Text(
                         item?.subtitle ?? '请先在播放列表页选择音频来源',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -109,9 +108,10 @@ class PlayerControlsPage extends WireView<AudioPlayerController> {
               final pos = controller.position.value;
               final dur = controller.duration.value;
               final maxMs = (dur?.inMilliseconds ?? 0).toDouble();
-              final currentMs = pos.inMilliseconds
-                  .toDouble()
-                  .clamp(0.0, maxMs > 0 ? maxMs : 1.0);
+              final currentMs = pos.inMilliseconds.toDouble().clamp(
+                0.0,
+                maxMs > 0 ? maxMs : 1.0,
+              );
               return Column(
                 children: [
                   Slider(

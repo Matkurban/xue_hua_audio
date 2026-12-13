@@ -188,7 +188,8 @@ class AudioPlayerController extends WireController {
       errorMessage.value = '仅支持 http 或 https 音频链接';
       return;
     }
-    final title = uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
+    final title =
+        uri.pathSegments.isNotEmpty && uri.pathSegments.last.isNotEmpty
         ? uri.pathSegments.last
         : uri.host;
     final item = AudioSourceItem(

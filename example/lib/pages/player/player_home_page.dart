@@ -86,9 +86,9 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                   ),
                   trailing: FilledButton.tonalIcon(
                     key: const ValueKey('open-player-controls'),
-                    onPressed: () => AdaptiveRouter.of(
-                      context,
-                    ).pushNamed(AppRouter.playerControls),
+                    onPressed: () =>
+                        AdaptiveRouter.of(context)
+                            .pushNamed(AppRouter.playerControls),
                     icon: const Icon(Icons.tune, size: 18),
                     label: const Text('控制面板'),
                   ),
@@ -124,9 +124,8 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                           final picked = await controller
                               .pickAndPlayLocalAudio();
                           if (picked && context.mounted) {
-                            AdaptiveRouter.of(
-                              context,
-                            ).pushNamed(AppRouter.playerControls);
+                            AdaptiveRouter.of(context)
+                                .pushNamed(AppRouter.playerControls);
                           }
                         },
                   icon: const Icon(Icons.folder_open, size: 18),
@@ -161,9 +160,8 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                       selected: item.id == currentId,
                       onTap: () {
                         controller.playItem(item);
-                        AdaptiveRouter.of(
-                          context,
-                        ).pushNamed(AppRouter.playerControls);
+                        AdaptiveRouter.of(context)
+                            .pushNamed(AppRouter.playerControls);
                       },
                     ),
                 ],
@@ -184,9 +182,8 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                       selected: item.id == currentId,
                       onTap: () {
                         controller.playItem(item);
-                        AdaptiveRouter.of(
-                          context,
-                        ).pushNamed(AppRouter.playerControls);
+                        AdaptiveRouter.of(context)
+                            .pushNamed(AppRouter.playerControls);
                       },
                     ),
                 ],
@@ -208,9 +205,8 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                   ),
                   onSubmitted: (value) {
                     controller.playUrl(value);
-                    AdaptiveRouter.of(
-                      context,
-                    ).pushNamed(AppRouter.playerControls);
+                    AdaptiveRouter.of(context)
+                        .pushNamed(AppRouter.playerControls);
                   },
                 ),
               ),
@@ -219,9 +215,8 @@ class _PlayerHomePageState extends State<PlayerHomePage> {
                 key: const ValueKey('player-url-play'),
                 onPressed: () {
                   controller.playUrl(_urlController.text);
-                  AdaptiveRouter.of(
-                    context,
-                  ).pushNamed(AppRouter.playerControls);
+                  AdaptiveRouter.of(context)
+                      .pushNamed(AppRouter.playerControls);
                 },
                 child: const Text('播放'),
               ),
@@ -256,11 +251,7 @@ class _AudioSourceTile extends StatelessWidget {
           item.isLocalFile ? Icons.audio_file : Icons.library_music,
           color: selected ? scheme.onSecondaryContainer : scheme.primary,
         ),
-        title: Text(
-          item.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           item.subtitle,
           maxLines: 1,
