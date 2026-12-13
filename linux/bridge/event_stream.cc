@@ -54,7 +54,7 @@ void EventStream::SendError(const char* code, const char* message) {
 }
 
 FlMethodErrorResponse* EventStream::OnListen(FlEventChannel* channel,
-                                             FlValue* args,
+                                             FlValue* /*args*/,
                                              gpointer user_data) {
   auto* stream = static_cast<EventStream*>(user_data);
   stream->listening_ = true;
@@ -66,8 +66,8 @@ FlMethodErrorResponse* EventStream::OnListen(FlEventChannel* channel,
   return nullptr;
 }
 
-FlMethodErrorResponse* EventStream::OnCancel(FlEventChannel* channel,
-                                             FlValue* args,
+FlMethodErrorResponse* EventStream::OnCancel(FlEventChannel* /*channel*/,
+                                             FlValue* /*args*/,
                                              gpointer user_data) {
   static_cast<EventStream*>(user_data)->listening_ = false;
   return nullptr;

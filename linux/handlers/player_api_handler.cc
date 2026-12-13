@@ -15,23 +15,25 @@ LinuxPlayer* PlayerApiHandler::PlayerOf(int64_t id) {
 }
 
 const XhaMessagesAudioPlayerHostApiVTable* PlayerApiHandler::VTable() {
-  static const XhaMessagesAudioPlayerHostApiVTable vtable = {
-      .create_player = HandleCreatePlayer,
-      .set_source = HandleSetSource,
-      .play = HandlePlay,
-      .pause = HandlePause,
-      .stop = HandleStop,
-      .seek_to = HandleSeekTo,
-      .set_volume = HandleSetVolume,
-      .set_speed = HandleSetSpeed,
-      .set_looping = HandleSetLooping,
-      .get_position = HandleGetPosition,
-      .get_duration = HandleGetDuration,
-      .list_output_devices = HandleListOutputDevices,
-      .get_output_device = HandleGetOutputDevice,
-      .set_output_device = HandleSetOutputDevice,
-      .dispose_player = HandleDisposePlayer,
-  };
+  static const XhaMessagesAudioPlayerHostApiVTable vtable = [] {
+    XhaMessagesAudioPlayerHostApiVTable table = {};
+    table.create_player = HandleCreatePlayer;
+    table.set_source = HandleSetSource;
+    table.play = HandlePlay;
+    table.pause = HandlePause;
+    table.stop = HandleStop;
+    table.seek_to = HandleSeekTo;
+    table.set_volume = HandleSetVolume;
+    table.set_speed = HandleSetSpeed;
+    table.set_looping = HandleSetLooping;
+    table.get_position = HandleGetPosition;
+    table.get_duration = HandleGetDuration;
+    table.list_output_devices = HandleListOutputDevices;
+    table.get_output_device = HandleGetOutputDevice;
+    table.set_output_device = HandleSetOutputDevice;
+    table.dispose_player = HandleDisposePlayer;
+    return table;
+  }();
   return &vtable;
 }
 
@@ -185,7 +187,7 @@ PlayerApiHandler::HandleGetDuration(int64_t player_id, gpointer user_data) {
 
 void PlayerApiHandler::HandleListOutputDevices(
     XhaMessagesAudioPlayerHostApiResponseHandle* response_handle,
-    gpointer user_data) {
+    gpointer /*user_data*/) {
   g_autoptr(FlValue) list = AudioDeviceMonitor::ListDevices("Audio/Sink");
   xha_messages_audio_player_host_api_respond_list_output_devices(
       response_handle, list);

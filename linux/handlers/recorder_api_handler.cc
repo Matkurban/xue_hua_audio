@@ -15,19 +15,21 @@ LinuxRecorder* RecorderApiHandler::RecorderOf(int64_t id) {
 }
 
 const XhaMessagesAudioRecorderHostApiVTable* RecorderApiHandler::VTable() {
-  static const XhaMessagesAudioRecorderHostApiVTable vtable = {
-      .create_recorder = HandleCreateRecorder,
-      .has_permission = HandleHasPermission,
-      .list_input_devices = HandleListInputDevices,
-      .get_input_device = HandleGetInputDevice,
-      .set_input_device = HandleSetInputDevice,
-      .start = HandleStart,
-      .pause = HandlePause,
-      .resume = HandleResume,
-      .stop = HandleStop,
-      .cancel = HandleCancel,
-      .dispose_recorder = HandleDisposeRecorder,
-  };
+  static const XhaMessagesAudioRecorderHostApiVTable vtable = [] {
+    XhaMessagesAudioRecorderHostApiVTable table = {};
+    table.create_recorder = HandleCreateRecorder;
+    table.has_permission = HandleHasPermission;
+    table.list_input_devices = HandleListInputDevices;
+    table.get_input_device = HandleGetInputDevice;
+    table.set_input_device = HandleSetInputDevice;
+    table.start = HandleStart;
+    table.pause = HandlePause;
+    table.resume = HandleResume;
+    table.stop = HandleStop;
+    table.cancel = HandleCancel;
+    table.dispose_recorder = HandleDisposeRecorder;
+    return table;
+  }();
   return &vtable;
 }
 
@@ -41,14 +43,14 @@ RecorderApiHandler::HandleCreateRecorder(gpointer user_data) {
 
 void RecorderApiHandler::HandleHasPermission(
     XhaMessagesAudioRecorderHostApiResponseHandle* response_handle,
-    gpointer user_data) {
+    gpointer /*user_data*/) {
   xha_messages_audio_recorder_host_api_respond_has_permission(response_handle,
                                                               TRUE);
 }
 
 void RecorderApiHandler::HandleListInputDevices(
     XhaMessagesAudioRecorderHostApiResponseHandle* response_handle,
-    gpointer user_data) {
+    gpointer /*user_data*/) {
   g_autoptr(FlValue) list = AudioDeviceMonitor::ListDevices("Audio/Source");
   xha_messages_audio_recorder_host_api_respond_list_input_devices(
       response_handle, list);

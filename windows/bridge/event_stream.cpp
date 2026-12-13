@@ -11,7 +11,7 @@ EventStream::EventStream(flutter::BinaryMessenger* messenger,
                &flutter::StandardMethodCodec::GetInstance()) {
   auto handler = std::make_unique<
       flutter::StreamHandlerFunctions<flutter::EncodableValue>>(
-      [this](const flutter::EncodableValue* arguments,
+      [this](const flutter::EncodableValue* /*arguments*/,
              std::unique_ptr<flutter::EventSink<flutter::EncodableValue>>&&
                  events)
           -> std::unique_ptr<
@@ -23,7 +23,7 @@ EventStream::EventStream(flutter::BinaryMessenger* messenger,
         }
         return nullptr;
       },
-      [this](const flutter::EncodableValue* arguments)
+      [this](const flutter::EncodableValue* /*arguments*/)
           -> std::unique_ptr<
               flutter::StreamHandlerError<flutter::EncodableValue>> {
         sink_.reset();

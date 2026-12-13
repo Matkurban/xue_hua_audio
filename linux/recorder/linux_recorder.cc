@@ -329,7 +329,7 @@ gboolean LinuxRecorder::OnStopTimeout(gpointer user_data) {
   return G_SOURCE_REMOVE;
 }
 
-gboolean LinuxRecorder::OnBusMessage(GstBus* bus,
+gboolean LinuxRecorder::OnBusMessage(GstBus* /*bus*/,
                                      GstMessage* message,
                                      gpointer user_data) {
   auto* recorder = static_cast<LinuxRecorder*>(user_data);

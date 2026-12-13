@@ -274,7 +274,7 @@ void LinuxPlayer::ResolvePendingSeek() {
   }
 }
 
-void LinuxPlayer::OnSourceSetup(GstElement* playbin,
+void LinuxPlayer::OnSourceSetup(GstElement* /*playbin*/,
                                 GstElement* source,
                                 gpointer user_data) {
   auto* player = static_cast<LinuxPlayer*>(user_data);
@@ -294,7 +294,7 @@ void LinuxPlayer::OnSourceSetup(GstElement* playbin,
   gst_structure_free(headers);
 }
 
-gboolean LinuxPlayer::OnBusMessage(GstBus* bus,
+gboolean LinuxPlayer::OnBusMessage(GstBus* /*bus*/,
                                    GstMessage* message,
                                    gpointer user_data) {
   auto* player = static_cast<LinuxPlayer*>(user_data);

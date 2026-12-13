@@ -3,6 +3,7 @@
 #ifndef XUE_HUA_AUDIO_WINDOWS_RECORDER_WRITER_AAC_FILE_WRITER_H_
 #define XUE_HUA_AUDIO_WINDOWS_RECORDER_WRITER_AAC_FILE_WRITER_H_
 
+#include <mfidl.h>
 #include <mfreadwrite.h>
 #include <wrl/client.h>
 
