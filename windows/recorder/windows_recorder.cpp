@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <system_error>
 #include <vector>
 
 #include "bridge/audio_endpoint_catalog.h"
@@ -40,13 +42,32 @@ void WindowsRecorder::EmitState(const std::string& state) {
   events_->SendState(state);
 }
 
-std::optional<std::string> WindowsRecorder::Start(
+std::optional<RecorderStartError> WindowsRecorder::Start(
     const RecordConfigMessage& config, const std::string& path) {
   if (running_) {
-    return "Recorder is already recording";
+    return RecorderStartError{"invalidState", "Recorder is already recording"};
   }
   if (config.encoder() == EncoderMessage::kOpus) {
-    return "Opus is not supported on Windows";
+    return RecorderStartError{"unsupportedEncoder",
+                              "Opus is not supported on Windows"};
+  }
+  if (path.empty()) {
+    return RecorderStartError{"recordingFailed", "Output path cannot be empty"};
+  }
+
+  const std::filesystem::path parent =
+      std::filesystem::path(AudioEndpointCatalog::Utf8ToWide(path))
+          .parent_path();
+  if (!parent.empty()) {
+    std::error_code ec;
+    std::filesystem::create_directories(parent, ec);
+    if (ec) {
+      const std::string code = (ec == std::errc::permission_denied)
+                                   ? "permissionDenied"
+                                   : "recordingFailed";
+      return RecorderStartError{
+          code, "Cannot create output directory: " + ec.message()};
+    }
   }
 
   sample_rate_ = static_cast<int>(config.sample_rate());
@@ -73,28 +94,42 @@ std::optional<std::string> WindowsRecorder::Start(
   HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr,
                                 CLSCTX_ALL, IID_PPV_ARGS(&enumerator));
   if (FAILED(hr)) {
-    return "Failed to create device enumerator";
+    return RecorderStartError{"recordingFailed",
+                              "Failed to create device enumerator"};
   }
   std::optional<std::string> wanted_device_id = preferred_device_id_;
   if (config.device_id() != nullptr && !config.device_id()->empty()) {
     wanted_device_id = *config.device_id();
   }
   ComPtr<IMMDevice> device;
-  if (wanted_device_id.has_value() && !wanted_device_id->empty()) {
+  const bool explicit_device =
+      wanted_device_id.has_value() && !wanted_device_id->empty();
+  if (explicit_device) {
     hr = enumerator->GetDevice(
         AudioEndpointCatalog::Utf8ToWide(*wanted_device_id).c_str(), &device);
   } else {
     hr = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &device);
   }
   if (FAILED(hr)) {
-    return "Audio input device not found";
+    if (hr == E_ACCESSDENIED) {
+      return RecorderStartError{"permissionDenied",
+                                "Microphone access denied by Windows privacy "
+                                "settings"};
+    }
+    return RecorderStartError{
+        explicit_device ? "deviceNotFound" : "recordingFailed",
+        "Audio input device not found"};
   }
 
   ComPtr<IAudioClient> audio_client;
   hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
                         reinterpret_cast<void**>(audio_client.GetAddressOf()));
   if (FAILED(hr)) {
-    return "Failed to activate the audio client";
+    return RecorderStartError{
+        hr == E_ACCESSDENIED ? "permissionDenied" : "recordingFailed",
+        hr == E_ACCESSDENIED
+            ? "Microphone access denied by Windows privacy settings"
+            : "Failed to activate the audio client"};
   }
 
   WAVEFORMATEX format = {};
@@ -112,27 +147,38 @@ std::optional<std::string> WindowsRecorder::Start(
           AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
       kBufferDuration, 0, &format, nullptr);
   if (FAILED(hr)) {
-    return "Failed to initialize the audio client (hr=" + std::to_string(hr) +
-           ")";
+    return RecorderStartError{
+        hr == E_ACCESSDENIED ? "permissionDenied" : "recordingFailed",
+        hr == E_ACCESSDENIED
+            ? "Microphone access denied by Windows privacy settings"
+            : "Failed to initialize the audio client (hr=" +
+                  std::to_string(hr) + ")"};
   }
 
   ComPtr<IAudioCaptureClient> capture_client;
   hr = audio_client->GetService(IID_PPV_ARGS(&capture_client));
   if (FAILED(hr)) {
-    return "Failed to get the capture client";
+    return RecorderStartError{"recordingFailed",
+                              "Failed to get the capture client"};
   }
 
   if (config.encoder() == EncoderMessage::kWav) {
     auto writer = std::make_unique<WavFileWriter>(path, sample_rate_, channels_);
     if (!writer->IsOpen()) {
-      return "Cannot open output file: " + path;
+      const DWORD err = GetLastError();
+      return RecorderStartError{
+          err == ERROR_ACCESS_DENIED ? "permissionDenied" : "recordingFailed",
+          "Cannot open output file: " + path};
     }
     writer_ = std::move(writer);
   } else {
     auto writer = std::make_unique<AacFileWriter>(path, sample_rate_, channels_,
                                                   bit_rate);
     if (!writer->IsOpen()) {
-      return "Cannot create the AAC sink writer for: " + path;
+      const DWORD err = GetLastError();
+      return RecorderStartError{
+          err == ERROR_ACCESS_DENIED ? "permissionDenied" : "recordingFailed",
+          "Cannot create the AAC sink writer for: " + path};
     }
     writer_ = std::move(writer);
   }
@@ -142,7 +188,11 @@ std::optional<std::string> WindowsRecorder::Start(
     writer_->Finish();
     writer_.reset();
     DeleteFileW(AudioEndpointCatalog::Utf8ToWide(path).c_str());
-    return "Failed to start audio capture";
+    return RecorderStartError{
+        hr == E_ACCESSDENIED ? "permissionDenied" : "recordingFailed",
+        hr == E_ACCESSDENIED
+            ? "Microphone access denied by Windows privacy settings"
+            : "Failed to start audio capture"};
   }
 
   audio_client_ = audio_client.Detach();

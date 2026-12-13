@@ -86,6 +86,11 @@ Native stack: AVPlayer + AVAudioEngine.
 No extra project configuration. Media Foundation and WASAPI ship with
 Windows 10+.
 
+If the user disables **Settings → Privacy & security → Microphone → Let
+desktop apps access your microphone**, `AudioRecorder.hasPermission()`
+returns `false` and `AudioRecorder.start()` throws `AudioError` with
+`AudioError.codePermissionDenied`.
+
 Output device changes take effect on the **next** `setSource`. Set the
 input device before `start` (`codeInvalidState` if switched while
 recording).
@@ -125,6 +130,15 @@ Native stack: GStreamer `playbin` + `level`.
   device before `start`.
 
 Native stack: `HTMLAudioElement` + `MediaRecorder` + `AnalyserNode`.
+
+## Recording output directory
+
+On native platforms (Android, iOS, macOS, Windows, Linux),
+`AudioRecorder.start(..., path: ...)` automatically creates missing parent
+directories for `path`. The target path must still reside in a writable
+sandbox or filesystem location (such as the app's temporary or documents
+directory); writing to a read-only or sandbox-blocked location throws
+`AudioError` with `AudioError.codePermissionDenied`.
 
 ## Device-routing summary
 

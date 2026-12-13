@@ -201,6 +201,9 @@ class AudioRecorderController extends WireController {
       return 'recording_$timestamp.$ext';
     }
     final dir = await getTemporaryDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
     return '${dir.path}/xue_hua_rec_$timestamp.$ext';
   }
 }

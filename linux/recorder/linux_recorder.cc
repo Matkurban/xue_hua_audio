@@ -1,8 +1,11 @@
 #include "recorder/linux_recorder.h"
 
 #include <glib/gstdio.h>
+#include <unistd.h>
 
+#include <cerrno>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 #include "bridge/audio_device_monitor.h"
@@ -81,6 +84,33 @@ void LinuxRecorder::Start(
     xha_messages_audio_recorder_host_api_respond_error_start(
         response_handle, "recordingFailed", "Output path cannot be empty",
         nullptr);
+    return;
+  }
+
+  g_autofree gchar* parent = g_path_get_dirname(path);
+  const bool has_parent = parent != nullptr && *parent != '\0' &&
+                          std::strcmp(parent, ".") != 0;
+  if (has_parent && g_mkdir_with_parents(parent, 0755) != 0) {
+    const int err = errno;
+    const char* code = (err == EACCES || err == EPERM || err == EROFS)
+                           ? "permissionDenied"
+                           : "recordingFailed";
+    const std::string message =
+        std::string("Cannot create output directory: ") + std::strerror(err);
+    xha_messages_audio_recorder_host_api_respond_error_start(
+        response_handle, code, message.c_str(), nullptr);
+    return;
+  }
+  const gchar* writable_dir = has_parent ? parent : ".";
+  if (g_access(writable_dir, W_OK | X_OK) != 0) {
+    const int err = errno;
+    const char* code = (err == EACCES || err == EPERM || err == EROFS)
+                           ? "permissionDenied"
+                           : "recordingFailed";
+    const std::string message =
+        std::string("Output directory is not writable: ") + std::strerror(err);
+    xha_messages_audio_recorder_host_api_respond_error_start(
+        response_handle, code, message.c_str(), nullptr);
     return;
   }
 

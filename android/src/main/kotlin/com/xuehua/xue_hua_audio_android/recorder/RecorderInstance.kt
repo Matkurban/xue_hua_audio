@@ -81,6 +81,15 @@ internal class RecorderInstance(
             return
         }
 
+        if (path.isBlank()) {
+            callback(
+                Result.failure(
+                    FlutterError("recordingFailed", "Output path cannot be empty", null)
+                )
+            )
+            return
+        }
+
         val sampleRate = config.sampleRate.toInt()
         val channels = config.numChannels.toInt().coerceIn(1, 2)
         val channelConfig =
@@ -94,6 +103,35 @@ internal class RecorderInstance(
                 )
             )
             return
+        }
+
+        val parentDir = File(path).parentFile
+        if (parentDir != null && !parentDir.exists()) {
+            try {
+                if (!parentDir.mkdirs() && !parentDir.isDirectory) {
+                    callback(
+                        Result.failure(
+                            FlutterError(
+                                "recordingFailed",
+                                "Cannot create output directory: ${parentDir.path}",
+                                null
+                            )
+                        )
+                    )
+                    return
+                }
+            } catch (e: SecurityException) {
+                callback(
+                    Result.failure(
+                        FlutterError(
+                            "permissionDenied",
+                            e.message ?: "Permission denied creating output directory",
+                            null
+                        )
+                    )
+                )
+                return
+            }
         }
 
         val writer: PcmFileWriter =
@@ -114,6 +152,17 @@ internal class RecorderInstance(
                         return
                     }
                 }
+            } catch (e: SecurityException) {
+                callback(
+                    Result.failure(
+                        FlutterError(
+                            "permissionDenied",
+                            e.message ?: "Permission denied opening output",
+                            null
+                        )
+                    )
+                )
+                return
             } catch (e: Exception) {
                 callback(
                     Result.failure(
@@ -124,13 +173,31 @@ internal class RecorderInstance(
             }
 
         val audioRecord =
-            AudioRecord(
-                MediaRecorder.AudioSource.MIC,
-                sampleRate,
-                channelConfig,
-                AudioFormat.ENCODING_PCM_16BIT,
-                max(minBuffer * 2, 8192)
-            )
+            try {
+                AudioRecord(
+                    MediaRecorder.AudioSource.MIC,
+                    sampleRate,
+                    channelConfig,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    max(minBuffer * 2, 8192)
+                )
+            } catch (e: SecurityException) {
+                try {
+                    writer.finish()
+                } catch (_: Exception) {
+                }
+                File(path).delete()
+                callback(
+                    Result.failure(
+                        FlutterError(
+                            "permissionDenied",
+                            e.message ?: "RECORD_AUDIO permission denied",
+                            null
+                        )
+                    )
+                )
+                return
+            }
         if (audioRecord.state != AudioRecord.STATE_INITIALIZED) {
             audioRecord.release()
             try {
@@ -151,12 +218,32 @@ internal class RecorderInstance(
             findInputDevice(wantedDeviceId)?.let(audioRecord::setPreferredDevice)
         }
 
+        try {
+            audioRecord.startRecording()
+        } catch (e: SecurityException) {
+            audioRecord.release()
+            try {
+                writer.finish()
+            } catch (_: Exception) {
+            }
+            File(path).delete()
+            callback(
+                Result.failure(
+                    FlutterError(
+                        "permissionDenied",
+                        e.message ?: "RECORD_AUDIO permission denied",
+                        null
+                    )
+                )
+            )
+            return
+        }
+
         record = audioRecord
         outputPath = path
         running = true
         paused = false
         maxDb = -160.0
-        audioRecord.startRecording()
 
         val intervalMs = config.amplitudeIntervalMs
         thread =

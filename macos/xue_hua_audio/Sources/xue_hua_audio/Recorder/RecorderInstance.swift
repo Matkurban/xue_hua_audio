@@ -57,6 +57,28 @@ final class RecorderInstance {
       return
     }
 
+    guard !path.isEmpty else {
+      callback(
+        .failure(
+          PigeonError(code: "recordingFailed", message: "Output path cannot be empty", details: nil)
+        ))
+      return
+    }
+    let url = URL(fileURLWithPath: path)
+    let parentDir = url.deletingLastPathComponent()
+    do {
+      try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+    } catch {
+      let code = Self.isPermissionError(error) ? "permissionDenied" : "recordingFailed"
+      callback(
+        .failure(
+          PigeonError(
+            code: code,
+            message: "Cannot create output directory: \(error.localizedDescription)",
+            details: nil)))
+      return
+    }
+
     let settings: [String: Any]
     switch config.encoder {
     case .wav:
@@ -105,15 +127,15 @@ final class RecorderInstance {
       return
     }
 
-    let url = URL(fileURLWithPath: path)
     let file: AVAudioFile
     do {
       file = try AVAudioFile(forWriting: url, settings: settings)
     } catch {
+      let code = Self.isPermissionError(error) ? "permissionDenied" : "recordingFailed"
       callback(
         .failure(
           PigeonError(
-            code: "recordingFailed", message: "Cannot open output: \(error.localizedDescription)",
+            code: code, message: "Cannot open output: \(error.localizedDescription)",
             details: nil)))
       return
     }
@@ -243,6 +265,32 @@ final class RecorderInstance {
         }
       }
     }
+  }
+
+  private static func isPermissionError(_ error: Error) -> Bool {
+    let nsError = error as NSError
+    switch nsError.domain {
+    case NSCocoaErrorDomain:
+      if nsError.code == NSFileWriteNoPermissionError
+        || nsError.code == NSFileReadNoPermissionError
+      {
+        return true
+      }
+    case NSPOSIXErrorDomain:
+      if nsError.code == Int(EACCES) || nsError.code == Int(EPERM) || nsError.code == Int(EROFS) {
+        return true
+      }
+    case NSOSStatusErrorDomain, "com.apple.coreaudio.avfaudio":
+      if nsError.code == -54 || nsError.code == Int(kAudioFilePermissionsError) {
+        return true
+      }
+    default:
+      break
+    }
+    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+      return isPermissionError(underlying)
+    }
+    return false
   }
 
   private static func bindInputDevice(of engine: AVAudioEngine, toUid uid: String) throws {

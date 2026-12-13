@@ -1,5 +1,10 @@
 #include "handlers/recorder_api_handler.h"
 
+#include <windows.h>
+#include <audioclient.h>
+#include <mmdeviceapi.h>
+#include <wrl/client.h>
+
 #include <vector>
 
 #include "bridge/audio_endpoint_catalog.h"
@@ -29,7 +34,43 @@ ErrorOr<int64_t> RecorderApiHandler::CreateRecorder() {
 
 void RecorderApiHandler::HasPermission(
     std::function<void(ErrorOr<bool> reply)> result) {
-  result(true);
+  Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
+  HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr,
+                                CLSCTX_ALL, IID_PPV_ARGS(&enumerator));
+  if (FAILED(hr)) {
+    result(true);
+    return;
+  }
+  Microsoft::WRL::ComPtr<IMMDevice> device;
+  hr = enumerator->GetDefaultAudioEndpoint(eCapture, eConsole, &device);
+  if (FAILED(hr)) {
+    result(hr != E_ACCESSDENIED);
+    return;
+  }
+  Microsoft::WRL::ComPtr<IAudioClient> audio_client;
+  hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
+                        reinterpret_cast<void**>(audio_client.GetAddressOf()));
+  if (hr == E_ACCESSDENIED) {
+    result(false);
+    return;
+  }
+  if (FAILED(hr)) {
+    result(true);
+    return;
+  }
+  WAVEFORMATEX* mix_format = nullptr;
+  hr = audio_client->GetMixFormat(&mix_format);
+  if (FAILED(hr) || mix_format == nullptr) {
+    if (mix_format != nullptr) {
+      CoTaskMemFree(mix_format);
+    }
+    result(true);
+    return;
+  }
+  hr = audio_client->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 200000, 0,
+                                mix_format, nullptr);
+  CoTaskMemFree(mix_format);
+  result(hr != E_ACCESSDENIED);
 }
 
 void RecorderApiHandler::ListInputDevices(
@@ -109,7 +150,7 @@ void RecorderApiHandler::Start(
   }
   const auto error = recorder->Start(config, path);
   if (error.has_value()) {
-    result(FlutterError("recordingFailed", error.value()));
+    result(FlutterError(error->code, error->message));
   } else {
     result(std::nullopt);
   }

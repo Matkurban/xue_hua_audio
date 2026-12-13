@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -155,6 +156,15 @@ class WebRecorder {
             ),
     );
 
+    if (!web.window.navigator.has('mediaDevices')) {
+      _starting = false;
+      throw const AudioError(
+        code: AudioError.codePermissionDenied,
+        message:
+            'Microphone access requires a secure context (HTTPS or localhost)',
+      );
+    }
+
     final web.MediaStream stream;
     try {
       stream = await web.window.navigator.mediaDevices
@@ -162,9 +172,21 @@ class WebRecorder {
           .toDart;
     } catch (e) {
       _starting = false;
+      String? errorName;
+      if (e case final JSAny jsError when jsError.isA<web.DOMException>()) {
+        errorName = (jsError as web.DOMException).name;
+      }
+      final code = switch (errorName) {
+        'NotAllowedError' || 'SecurityError' => AudioError.codePermissionDenied,
+        'NotFoundError' || 'OverconstrainedError' =>
+          wantedDeviceId != null
+              ? AudioError.codeDeviceNotFound
+              : AudioError.codeRecordingFailed,
+        _ => AudioError.codeRecordingFailed,
+      };
       throw AudioError(
-        code: AudioError.codePermissionDenied,
-        message: 'Microphone access was denied: $e',
+        code: code,
+        message: 'Microphone access failed: $e',
       );
     }
 

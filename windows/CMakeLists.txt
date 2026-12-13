@@ -36,6 +36,7 @@ list(APPEND PLUGIN_SOURCES
   "player/player_route_result.h"
   "player/windows_player.cpp"
   "player/windows_player.h"
+  "recorder/recorder_start_error.h"
   "recorder/windows_recorder.cpp"
   "recorder/windows_recorder.h"
   "recorder/writer/aac_file_writer.cpp"

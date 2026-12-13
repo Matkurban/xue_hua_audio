@@ -14,6 +14,7 @@
 #include "bridge/event_stream.h"
 #include "bridge/main_thread_dispatcher.h"
 #include "messages.g.h"
+#include "recorder/recorder_start_error.h"
 #include "recorder/writer/pcm_file_writer.h"
 
 namespace xue_hua_audio_windows {
@@ -25,8 +26,8 @@ class WindowsRecorder {
                   int64_t id);
   ~WindowsRecorder();
 
-  std::optional<std::string> Start(const RecordConfigMessage& config,
-                                   const std::string& path);
+  std::optional<RecorderStartError> Start(const RecordConfigMessage& config,
+                                          const std::string& path);
   void Pause();
   void Resume();
   std::optional<std::string> Stop();

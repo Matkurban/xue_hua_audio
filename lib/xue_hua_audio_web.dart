@@ -12,6 +12,7 @@ library;
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:web/web.dart' as web;
@@ -153,6 +154,9 @@ class XueHuaAudioWebPlugin implements AudioBackend {
 
   @override
   Future<bool> hasRecordPermission() async {
+    if (!web.window.navigator.has('mediaDevices')) {
+      return false;
+    }
     // Try the Permissions API first; fall back to a getUserMedia probe on
     // browsers (e.g. older Safari) that do not expose the 'microphone'
     // permission name.
@@ -192,17 +196,24 @@ class XueHuaAudioWebPlugin implements AudioBackend {
     required String kind,
     required String fallbackLabel,
   }) async {
-    final devices = await web.window.navigator.mediaDevices
-        .enumerateDevices()
-        .toDart;
-    return [
-      for (final device in devices.toDart)
-        if (device.kind == kind)
-          AudioDevice(
-            id: device.deviceId,
-            label: device.label.isEmpty ? fallbackLabel : device.label,
-          ),
-    ];
+    if (!web.window.navigator.has('mediaDevices')) {
+      return const [];
+    }
+    try {
+      final devices = await web.window.navigator.mediaDevices
+          .enumerateDevices()
+          .toDart;
+      return [
+        for (final device in devices.toDart)
+          if (device.kind == kind)
+            AudioDevice(
+              id: device.deviceId,
+              label: device.label.isEmpty ? fallbackLabel : device.label,
+            ),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override
