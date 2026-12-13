@@ -81,7 +81,7 @@
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		784666492D4C4C64000A1A5F /* FlutterFramework */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterFramework; path = ephemeral/Packages/.packages/FlutterFramework; sourceTree = "<group>"; };
-		78DABEA22ED26510000E7860 /* xue_hua_audio */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = xue_hua_audio; path = ../../../darwin/xue_hua_audio; sourceTree = "<group>"; };
+		78DABEA22ED26510000E7860 /* xue_hua_audio */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = xue_hua_audio; path = ../../../macos/xue_hua_audio; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */

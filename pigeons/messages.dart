@@ -1,10 +1,15 @@
 // Pigeon definition for the xue_hua_audio plugin.
 // Run `dart run pigeon --input pigeons/messages.dart` from the package root
-// to regenerate all bindings.
+// to regenerate all bindings, then copy
+// `ios/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift` to
+// `macos/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift` to keep both
+// Swift targets in sync.
 //
 // xue_hua_audio 插件的 Pigeon 通信定义文件。
 // 在包根目录运行 `dart run pigeon --input pigeons/messages.dart`
-// 可重新生成所有平台绑定代码。
+// 重新生成各平台绑定代码后，请将
+// `ios/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift` 同步复制到
+// `macos/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift`。
 import 'package:pigeon/pigeon.dart';
 
 @ConfigurePigeon(
@@ -13,7 +18,7 @@ import 'package:pigeon/pigeon.dart';
     kotlinOut:
         'android/src/main/kotlin/com/xuehua/xue_hua_audio_android/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.xuehua.xue_hua_audio_android'),
-    swiftOut: 'darwin/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift',
+    swiftOut: 'ios/xue_hua_audio/Sources/xue_hua_audio/Messages.g.swift',
     cppHeaderOut: 'windows/messages.g.h',
     cppSourceOut: 'windows/messages.g.cpp',
     cppOptions: CppOptions(namespace: 'xue_hua_audio_windows'),

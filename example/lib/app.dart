@@ -1,23 +1,41 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:xue_hua_adaptive_sliding_layout/xue_hua_adaptive_sliding_layout.dart';
 
-import 'pages/home_page.dart';
+import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
-/// Root widget of the `xue_hua_audio` example application.
-/// `xue_hua_audio` 示例应用的根组件。
-class ExampleApp extends StatelessWidget {
-  /// Creates the example app. / 创建示例应用。
+/// Root application widget using [AdaptiveRouter] and [AppTheme].
+/// 使用 [AdaptiveRouter] 与 [AppTheme] 的示例应用根组件。
+class ExampleApp extends StatefulWidget {
+  /// Creates the example application. / 创建示例应用。
   const ExampleApp({super.key});
 
   @override
+  State<ExampleApp> createState() => _ExampleAppState();
+}
+
+class _ExampleAppState extends State<ExampleApp> {
+  late final AdaptiveRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = AppRouter.create();
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'xue_hua_audio demo',
+    return MaterialApp.router(
+      title: 'xue_hua_audio',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      debugShowCheckedModeBanner: false,
-      home: const HomePage(),
+      routerConfig: _router,
     );
   }
 }

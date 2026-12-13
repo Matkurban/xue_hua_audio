@@ -18,14 +18,31 @@ set(PLUGIN_NAME "xue_hua_audio_plugin")
 
 # Any new source files that you add to the plugin should be added here.
 list(APPEND PLUGIN_SOURCES
-  "event_stream.h"
-  "main_thread_dispatcher.h"
+  "bridge/audio_endpoint_catalog.cpp"
+  "bridge/audio_endpoint_catalog.h"
+  "bridge/event_stream.cpp"
+  "bridge/event_stream.h"
+  "bridge/main_thread_dispatcher.cpp"
+  "bridge/main_thread_dispatcher.h"
+  "bridge/scoped_com_init.h"
+  "handlers/player_api_handler.cpp"
+  "handlers/player_api_handler.h"
+  "handlers/recorder_api_handler.cpp"
+  "handlers/recorder_api_handler.h"
   "messages.g.cpp"
   "messages.g.h"
-  "windows_player.cpp"
-  "windows_player.h"
-  "windows_recorder.cpp"
-  "windows_recorder.h"
+  "player/media_engine_notify.cpp"
+  "player/media_engine_notify.h"
+  "player/player_route_result.h"
+  "player/windows_player.cpp"
+  "player/windows_player.h"
+  "recorder/windows_recorder.cpp"
+  "recorder/windows_recorder.h"
+  "recorder/writer/aac_file_writer.cpp"
+  "recorder/writer/aac_file_writer.h"
+  "recorder/writer/pcm_file_writer.h"
+  "recorder/writer/wav_file_writer.cpp"
+  "recorder/writer/wav_file_writer.h"
   "xue_hua_audio_windows_plugin.cpp"
   "xue_hua_audio_windows_plugin.h"
 )
@@ -58,8 +75,9 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 
 # Source include directories and library dependencies. Add any plugin-specific
 # dependencies here.
-target_include_directories(${PLUGIN_NAME} INTERFACE
-  "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(${PLUGIN_NAME}
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
+  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin)
 # Media Foundation (playback + AAC encoding) and WASAPI/COM helpers.
 # Media Foundation（播放 + AAC 编码）与 WASAPI/COM 所需系统库。
@@ -73,4 +91,3 @@ set(xue_hua_audio_bundled_libraries
   ""
   PARENT_SCOPE
 )
-

@@ -223,7 +223,9 @@ class AudioPlayer {
   ///
   /// [speed]：倍速系数，常见范围 `0.5` ～ `2.0`；`1.0` 为原速，必须大于 0。
   Future<void> setSpeed(double speed) async {
-    assert(speed > 0, 'speed must be > 0');
+    if (!speed.isFinite || speed <= 0) {
+      throw ArgumentError.value(speed, 'speed', 'speed must be finite and > 0');
+    }
     final id = await _ensureCreated();
     await _backend.setSpeed(id, speed);
   }

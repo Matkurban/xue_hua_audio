@@ -35,8 +35,8 @@ Native stack: Media3 ExoPlayer + AudioRecord.
 
 ## iOS
 
-Minimum iOS **13.0** (`darwin/xue_hua_audio.podspec`
-`s.ios.deployment_target`).
+Minimum iOS **13.0** (`ios/xue_hua_audio.podspec`
+`s.platform = :ios, '13.0'`).
 
 Add to `ios/Runner/Info.plist` when the app records:
 
@@ -57,7 +57,8 @@ Native stack: AVPlayer + AVAudioEngine.
 
 ## macOS
 
-Minimum macOS **10.15** (`s.osx.deployment_target`).
+Minimum macOS **10.15** (`macos/xue_hua_audio.podspec`
+`s.platform = :osx, '10.15'`).
 
 1. Add `NSMicrophoneUsageDescription` to `macos/Runner/Info.plist` when
    the app records.

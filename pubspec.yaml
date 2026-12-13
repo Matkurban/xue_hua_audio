@@ -29,11 +29,9 @@ flutter:
         package: com.xuehua.xue_hua_audio_android
         pluginClass: XueHuaAudioAndroidPlugin
       ios:
-        pluginClass: XueHuaAudioDarwinPlugin
-        sharedDarwinSource: true
+        pluginClass: XueHuaAudioIosPlugin
       macos:
-        pluginClass: XueHuaAudioDarwinPlugin
-        sharedDarwinSource: true
+        pluginClass: XueHuaAudioMacosPlugin
       windows:
         pluginClass: XueHuaAudioWindowsPluginCApi
       linux:

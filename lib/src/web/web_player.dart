@@ -25,76 +25,97 @@ class WebPlayer {
   WebPlayer() {
     _audio.preload = 'auto';
 
-    _audio.addEventListener(
-      'loadedmetadata',
-      ((web.Event _) {
-        final duration = _durationOrNull();
-        events.add(PlayerDurationEvent(duration));
-        final load = _pendingLoad;
-        if (load != null) {
-          _pendingLoad = null;
-          _emitState(PlayerState.ready);
+    _onLoadedMetadata = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      final duration = _durationOrNull();
+      events.add(PlayerDurationEvent(duration));
+      final load = _pendingLoad;
+      if (load != null) {
+        _pendingLoad = null;
+        _emitState(PlayerState.ready);
+        if (!load.isCompleted) {
           load.complete(duration);
         }
-      }).toJS,
-    );
+      }
+    }).toJS;
 
-    _audio.addEventListener(
-      'playing',
-      ((web.Event _) {
-        _startedOnce = true;
-        _emitState(PlayerState.playing);
-      }).toJS,
-    );
+    _onPlaying = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      _startedOnce = true;
+      _emitState(PlayerState.playing);
+    }).toJS;
 
-    _audio.addEventListener(
-      'pause',
-      ((web.Event _) {
-        if (_audio.ended) {
-          return;
-        }
-        if (_stoppedByUser) {
-          _emitState(PlayerState.stopped);
-        } else if (_startedOnce) {
-          _emitState(PlayerState.paused);
-        }
-      }).toJS,
-    );
+    _onPause = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      if (_audio.ended) {
+        return;
+      }
+      if (_stoppedByUser) {
+        _emitState(PlayerState.stopped);
+      } else if (_startedOnce) {
+        _emitState(PlayerState.paused);
+      }
+    }).toJS;
 
-    _audio.addEventListener(
-      'ended',
-      ((web.Event _) => _emitState(PlayerState.completed)).toJS,
-    );
+    _onEnded = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      _emitState(PlayerState.completed);
+    }).toJS;
 
-    _audio.addEventListener(
-      'waiting',
-      ((web.Event _) => _emitState(PlayerState.loading)).toJS,
-    );
+    _onWaiting = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      _emitState(PlayerState.loading);
+    }).toJS;
 
-    _audio.addEventListener(
-      'error',
-      ((web.Event _) {
-        final message =
-            _audio.error?.message ?? 'Media element failed to load or play';
-        final load = _pendingLoad;
-        if (load != null) {
-          _pendingLoad = null;
+    _onError = ((web.Event _) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
+      final message =
+          _audio.error?.message ?? 'Media element failed to load or play';
+      final load = _pendingLoad;
+      if (load != null) {
+        _pendingLoad = null;
+        if (!load.isCompleted) {
           load.completeError(
             AudioError(code: AudioError.codeSourceLoadFailed, message: message),
           );
-          return;
         }
-        events.add(
-          PlayerErrorEvent(
-            AudioError(code: AudioError.codePlaybackFailed, message: message),
-          ),
-        );
-        _emitState(PlayerState.error);
-      }).toJS,
-    );
+        return;
+      }
+      events.add(
+        PlayerErrorEvent(
+          AudioError(code: AudioError.codePlaybackFailed, message: message),
+        ),
+      );
+      _emitState(PlayerState.error);
+    }).toJS;
+
+    _audio.addEventListener('loadedmetadata', _onLoadedMetadata);
+    _audio.addEventListener('playing', _onPlaying);
+    _audio.addEventListener('pause', _onPause);
+    _audio.addEventListener('ended', _onEnded);
+    _audio.addEventListener('waiting', _onWaiting);
+    _audio.addEventListener('error', _onError);
   }
 
   final web.HTMLAudioElement _audio = web.HTMLAudioElement();
+  late final web.EventListener _onLoadedMetadata;
+  late final web.EventListener _onPlaying;
+  late final web.EventListener _onPause;
+  late final web.EventListener _onEnded;
+  late final web.EventListener _onWaiting;
+  late final web.EventListener _onError;
 
   /// Routes this element to the output device [deviceId] via `setSinkId`
   /// (`null`/empty = browser default). Applies immediately, also while
@@ -138,10 +159,11 @@ class WebPlayer {
   Completer<Duration?>? _pendingLoad;
   bool _startedOnce = false;
   bool _stoppedByUser = false;
+  bool _disposed = false;
   PlayerState? _lastState;
 
   void _emitState(PlayerState state) {
-    if (state == _lastState) {
+    if (_disposed || events.isClosed || state == _lastState) {
       return;
     }
     _lastState = state;
@@ -166,12 +188,24 @@ class WebPlayer {
   /// 媒体元素不支持自定义 HTTP 请求头（忽略之）；`AudioSource.file`
   /// 会按 URL 处理（例如 blob URL）。
   Future<Duration?> setSource(AudioSource source) {
-    _pendingLoad?.completeError(
-      const AudioError(
-        code: AudioError.codeSourceLoadFailed,
-        message: 'Replaced by a newer setSource call',
-      ),
-    );
+    if (_disposed) {
+      return Future<Duration?>.error(
+        const AudioError(
+          code: AudioError.codeInstanceNotFound,
+          message: 'Player disposed',
+        ),
+      );
+    }
+    final previous = _pendingLoad;
+    _pendingLoad = null;
+    if (previous != null && !previous.isCompleted) {
+      previous.completeError(
+        const AudioError(
+          code: AudioError.codeSourceLoadFailed,
+          message: 'Replaced by a newer setSource call',
+        ),
+      );
+    }
     final completer = Completer<Duration?>();
     _pendingLoad = completer;
     _startedOnce = false;
@@ -222,7 +256,8 @@ class WebPlayer {
 
   /// Seeks to [position]. / 跳转到 [position]。
   void seek(Duration position) {
-    _audio.currentTime = position.inMilliseconds / 1000.0;
+    final targetMs = position.inMilliseconds < 0 ? 0 : position.inMilliseconds;
+    _audio.currentTime = targetMs / 1000.0;
     if (_lastState == PlayerState.completed) {
       _emitState(PlayerState.ready);
     }
@@ -232,7 +267,12 @@ class WebPlayer {
   void setVolume(double volume) => _audio.volume = volume.clamp(0.0, 1.0);
 
   /// Sets playback speed. / 设置播放速度。
-  void setSpeed(double speed) => _audio.playbackRate = speed;
+  void setSpeed(double speed) {
+    if (!speed.isFinite || speed <= 0) {
+      return;
+    }
+    _audio.playbackRate = speed;
+  }
 
   /// Enables/disables looping (native `loop` attribute).
   /// 开启或关闭循环（使用原生 `loop` 属性）。
@@ -247,9 +287,31 @@ class WebPlayer {
 
   /// Releases the element and closes the stream. / 释放元素并关闭事件流。
   void dispose() {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    final load = _pendingLoad;
+    _pendingLoad = null;
+    if (load != null && !load.isCompleted) {
+      load.completeError(
+        const AudioError(
+          code: AudioError.codeInstanceNotFound,
+          message: 'Player disposed',
+        ),
+      );
+    }
+    _audio.removeEventListener('loadedmetadata', _onLoadedMetadata);
+    _audio.removeEventListener('playing', _onPlaying);
+    _audio.removeEventListener('pause', _onPause);
+    _audio.removeEventListener('ended', _onEnded);
+    _audio.removeEventListener('waiting', _onWaiting);
+    _audio.removeEventListener('error', _onError);
     _audio.pause();
     _audio.removeAttribute('src');
     _audio.load();
-    events.close();
+    if (!events.isClosed) {
+      events.close();
+    }
   }
 }

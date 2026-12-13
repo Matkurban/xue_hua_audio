@@ -42,6 +42,8 @@ class WebRecorder {
   final List<web.Blob> _chunks = [];
   String _mimeType = '';
   double _maxDb = -160;
+  bool _starting = false;
+  bool _disposed = false;
 
   /// Instance-level preferred input device id, `null` = browser default.
   /// 实例级偏好的输入设备 id；`null` 表示浏览器默认设备。
@@ -52,7 +54,7 @@ class WebRecorder {
   /// 为下一次 [start] 选择输入设备 [deviceId]；录音中切换会抛出
   /// `invalidState`。
   void setInputDevice(String? deviceId) {
-    if (_recorder != null) {
+    if (_starting || _recorder != null) {
       throw const AudioError(
         code: AudioError.codeInvalidState,
         message:
@@ -106,7 +108,19 @@ class WebRecorder {
     return null;
   }
 
+  static void _stopStreamTracks(web.MediaStream? stream) {
+    final tracks = stream?.getTracks().toDart;
+    if (tracks != null) {
+      for (final track in tracks) {
+        track.stop();
+      }
+    }
+  }
+
   void _emitState(RecorderState state) {
+    if (_disposed || events.isClosed) {
+      return;
+    }
     events.add(RecorderStateEvent(state));
   }
 
@@ -114,12 +128,20 @@ class WebRecorder {
   /// is ignored on the Web. / 按 [config] 开始采集；公共 API 的 `path`
   /// 参数在 Web 端被忽略。
   Future<void> start(RecordConfig config) async {
-    if (_recorder != null) {
+    if (_disposed) {
+      throw const AudioError(
+        code: AudioError.codeInstanceNotFound,
+        message: 'Recorder disposed',
+      );
+    }
+    if (_starting || _recorder != null) {
       throw const AudioError(
         code: AudioError.codeInvalidState,
         message: 'Recorder is already recording',
       );
     }
+
+    _starting = true;
 
     // The per-start config id wins over the instance-level preference.
     // start 时传入的设备 id 优先于实例级偏好。
@@ -139,53 +161,86 @@ class WebRecorder {
           .getUserMedia(constraints)
           .toDart;
     } catch (e) {
+      _starting = false;
       throw AudioError(
         code: AudioError.codePermissionDenied,
         message: 'Microphone access was denied: $e',
       );
     }
 
-    final mimeType = _pickMimeType(config.encoder);
-    final recorder = web.MediaRecorder(
-      stream,
-      mimeType == null
-          ? web.MediaRecorderOptions(audioBitsPerSecond: config.bitRate)
-          : web.MediaRecorderOptions(
-              mimeType: mimeType,
-              audioBitsPerSecond: config.bitRate,
-            ),
-    );
-    _mimeType = mimeType ?? recorder.mimeType;
-
-    _chunks.clear();
-    recorder.ondataavailable = ((web.BlobEvent event) {
-      if (event.data.size > 0) {
-        _chunks.add(event.data);
+    if (_disposed || !_starting) {
+      _stopStreamTracks(stream);
+      _starting = false;
+      if (_disposed) {
+        throw const AudioError(
+          code: AudioError.codeInstanceNotFound,
+          message: 'Recorder disposed',
+        );
       }
-    }).toJS;
+      throw const AudioError(
+        code: AudioError.codeInvalidState,
+        message: 'Recording was cancelled while starting',
+      );
+    }
 
-    // Analyser graph for the amplitude stream.
-    // 用于振幅流的分析节点图。
-    final audioContext = web.AudioContext();
-    final sourceNode = audioContext.createMediaStreamSource(stream);
-    final analyser = audioContext.createAnalyser();
-    analyser.fftSize = 2048;
-    sourceNode.connect(analyser);
+    try {
+      final mimeType = _pickMimeType(config.encoder);
+      final recorder = web.MediaRecorder(
+        stream,
+        mimeType == null
+            ? web.MediaRecorderOptions(audioBitsPerSecond: config.bitRate)
+            : web.MediaRecorderOptions(
+                mimeType: mimeType,
+                audioBitsPerSecond: config.bitRate,
+              ),
+      );
+      _mimeType = mimeType ?? recorder.mimeType;
 
-    _stream = stream;
-    _recorder = recorder;
-    _audioContext = audioContext;
-    _analyser = analyser;
-    _maxDb = -160;
+      _chunks.clear();
+      recorder.ondataavailable = ((web.BlobEvent event) {
+        if (!_disposed && event.data.size > 0) {
+          _chunks.add(event.data);
+        }
+      }).toJS;
 
-    recorder.start(250);
-    _startAmplitudeTimer(config.amplitudeInterval);
-    _emitState(RecorderState.recording);
+      // Analyser graph for the amplitude stream.
+      // 用于振幅流的分析节点图。
+      final audioContext = web.AudioContext();
+      final sourceNode = audioContext.createMediaStreamSource(stream);
+      final analyser = audioContext.createAnalyser();
+      analyser.fftSize = 2048;
+      sourceNode.connect(analyser);
+
+      _stream = stream;
+      _recorder = recorder;
+      _audioContext = audioContext;
+      _analyser = analyser;
+      _maxDb = -160;
+      _starting = false;
+
+      recorder.start(250);
+      _startAmplitudeTimer(config.amplitudeInterval);
+      _emitState(RecorderState.recording);
+    } catch (e) {
+      _starting = false;
+      _stopStreamTracks(stream);
+      _teardown();
+      if (e is AudioError) {
+        rethrow;
+      }
+      throw AudioError(
+        code: AudioError.codeRecordingFailed,
+        message: 'Failed to start Web recorder: $e',
+      );
+    }
   }
 
   void _startAmplitudeTimer(Duration interval) {
     _amplitudeTimer?.cancel();
     _amplitudeTimer = Timer.periodic(interval, (_) {
+      if (_disposed || events.isClosed) {
+        return;
+      }
       final analyser = _analyser;
       if (analyser == null || _recorder?.state != 'recording') {
         return;
@@ -205,6 +260,9 @@ class WebRecorder {
 
   /// Pauses capture. / 暂停采集。
   void pause() {
+    if (_disposed) {
+      return;
+    }
     final recorder = _recorder;
     if (recorder != null && recorder.state == 'recording') {
       recorder.pause();
@@ -214,6 +272,9 @@ class WebRecorder {
 
   /// Resumes capture. / 恢复采集。
   void resume() {
+    if (_disposed) {
+      return;
+    }
     final recorder = _recorder;
     if (recorder != null && recorder.state == 'paused') {
       recorder.resume();
@@ -225,17 +286,28 @@ class WebRecorder {
   /// `null` when nothing was recorded.
   /// 停止录音并返回录音数据的 blob URL；未产生录音时返回 `null`。
   Future<String?> stop() async {
+    if (_disposed) {
+      return null;
+    }
     final recorder = _recorder;
     if (recorder == null) {
       return null;
     }
     final stopped = Completer<void>();
-    recorder.onstop = ((web.Event _) => stopped.complete()).toJS;
+    recorder.onstop = ((web.Event _) {
+      if (!stopped.isCompleted) {
+        stopped.complete();
+      }
+    }).toJS;
     if (recorder.state != 'inactive') {
       recorder.stop();
       await stopped.future;
     }
     _teardown();
+    if (_disposed) {
+      _chunks.clear();
+      return null;
+    }
     if (_chunks.isEmpty) {
       _emitState(RecorderState.stopped);
       return null;
@@ -248,6 +320,7 @@ class WebRecorder {
 
   /// Stops recording and discards the data. / 停止录音并丢弃数据。
   Future<void> cancel() async {
+    _starting = false;
     final recorder = _recorder;
     if (recorder != null && recorder.state != 'inactive') {
       recorder.stop();
@@ -259,24 +332,26 @@ class WebRecorder {
 
   /// Releases everything. / 释放全部资源。
   void dispose() {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    _starting = false;
     final recorder = _recorder;
     if (recorder != null && recorder.state != 'inactive') {
       recorder.stop();
     }
     _teardown();
     _chunks.clear();
-    events.close();
+    if (!events.isClosed) {
+      events.close();
+    }
   }
 
   void _teardown() {
     _amplitudeTimer?.cancel();
     _amplitudeTimer = null;
-    final tracks = _stream?.getTracks().toDart;
-    if (tracks != null) {
-      for (final track in tracks) {
-        track.stop();
-      }
-    }
+    _stopStreamTracks(_stream);
     _audioContext?.close();
     _audioContext = null;
     _analyser = null;

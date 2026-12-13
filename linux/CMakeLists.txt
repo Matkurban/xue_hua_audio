@@ -13,13 +13,24 @@ set(PLUGIN_NAME "xue_hua_audio_plugin")
 
 # Any new source files that you add to the plugin should be added here.
 list(APPEND PLUGIN_SOURCES
+  "bridge/audio_device_monitor.cc"
+  "bridge/audio_device_monitor.h"
+  "bridge/event_stream.cc"
+  "bridge/event_stream.h"
+  "handlers/player_api_handler.cc"
+  "handlers/player_api_handler.h"
+  "handlers/recorder_api_handler.cc"
+  "handlers/recorder_api_handler.h"
   "messages.g.cc"
   "messages.g.h"
+  "player/linux_player.cc"
+  "player/linux_player.h"
+  "recorder/linux_recorder.cc"
+  "recorder/linux_recorder.h"
   "xue_hua_audio_linux_plugin.cc"
 )
 
 # GStreamer provides playback (playbin) and recording (level element).
-# GStreamer 提供播放（playbin）与录音（level 元素振幅）能力。
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
 
@@ -43,8 +54,9 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 
 # Source include directories and library dependencies. Add any plugin-specific
 # dependencies here.
-target_include_directories(${PLUGIN_NAME} INTERFACE
-  "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(${PLUGIN_NAME}
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
+  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter)
 target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK)
 target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GSTREAMER)
