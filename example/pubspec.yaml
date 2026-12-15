@@ -14,10 +14,10 @@ dependencies:
   xue_hua_audio:
     path: ../
   xue_hua_file_operations: ^1.7.1
-  xue_hua_adaptive_sliding_layout: ^3.6.3
+  xue_hua_adaptive_sliding_layout: ^3.7.0
   signal_wire: ^1.1.0
   flex_color_scheme: ^9.0.0
-  material_ui: ^1.13.0
+  material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
 
 dev_dependencies:
